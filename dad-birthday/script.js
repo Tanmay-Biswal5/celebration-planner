@@ -146,4 +146,69 @@ document.addEventListener("DOMContentLoaded", () => {
     }), { threshold: 0.12 });
     revealItems.forEach((item) => observer.observe(item));
   }
+
+  // Shared family photo wall. Uploads stay pending until a site owner approves them.
+  const supabaseConfig = window.BIRTHDAY_SUPABASE_CONFIG;
+  const sharedPhotoForm = $("shared-photo-form");
+  if (sharedPhotoForm && window.supabase && supabaseConfig?.url && supabaseConfig?.key) {
+    const db = window.supabase.createClient(supabaseConfig.url, supabaseConfig.key);
+    const wall = $("shared-photo-grid");
+    const status = $("photo-upload-status");
+    const submitButton = $("photo-submit-button");
+    const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (ch) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    const loadApprovedPhotos = async () => {
+      const { data, error } = await db.from("birthday_photos")
+        .select("id,uploader_name,caption,object_path,created_at")
+        .eq("status", "approved").order("created_at", { ascending: false }).limit(60);
+      if (error) { wall.innerHTML = '<p class="shared-wall-empty">The shared album is temporarily unavailable. Please try again later.</p>'; return; }
+      wall.replaceChildren();
+      if (!data?.length) { const empty = document.createElement("p"); empty.className = "shared-wall-empty"; empty.textContent = "No approved photos yet. Be the first to share a family memory."; wall.append(empty); return; }
+      data.forEach((item) => {
+        const { data: publicData } = db.storage.from("birthday-photos").getPublicUrl(item.object_path);
+        const figure = document.createElement("figure"); figure.className = "shared-photo-card";
+        const img = document.createElement("img"); img.src = publicData.publicUrl; img.alt = item.caption || "Shared family memory"; img.loading = "lazy";
+        const caption = document.createElement("figcaption");
+        const name = document.createElement("strong"); name.textContent = item.uploader_name;
+        caption.append(name, document.createTextNode(item.caption || "A family memory"));
+        figure.append(img, caption); wall.append(figure);
+      });
+    };
+    sharedPhotoForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const name = $("photo-uploader-name").value.trim();
+      const caption = $("photo-caption").value.trim();
+      const file = $("photo-file").files?.[0];
+      if (!name || !file) { status.textContent = "Please add your name and choose a photo."; return; }
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+        status.textContent = "Please choose a JPG, PNG or WebP image under 5 MB."; return;
+      }
+      submitButton.disabled = true; submitButton.textContent = "Sending…"; status.textContent = "Uploading your photo securely…";
+      const extension = ({ "image/jpeg":"jpg", "image/png":"png", "image/webp":"webp" })[file.type];
+      const objectPath = crypto.randomUUID() + "." + extension;
+      try {
+        const { error: uploadError } = await db.storage.from("birthday-photos").upload(objectPath, file, {
+          contentType: file.type, upsert: false
+        });
+        if (uploadError) throw uploadError;
+        const { error: rowError } = await db.from("birthday_photos").insert({
+          uploader_name: name, caption: caption, object_path: objectPath, status: "pending"
+        });
+        if (rowError) {
+          await db.storage.from("birthday-photos").remove([objectPath]);
+          throw rowError;
+        }
+        sharedPhotoForm.reset();
+        status.textContent = "Thank you! Your photo has been submitted and will appear for everyone after approval.";
+      } catch (error) {
+        status.textContent = "Sorry, the upload could not be completed. Please try again later.";
+        console.error("Shared photo submission failed:", error);
+      } finally {
+        submitButton.disabled = false; submitButton.textContent = "Send photo for approval";
+      }
+    });
+    loadApprovedPhotos();
+  } else if (sharedPhotoForm) {
+    $("photo-upload-status").textContent = "The shared photo wall is not configured yet. Please try again later.";
+  }
+
 });
