@@ -35,8 +35,22 @@
 <section class="quiz-section"><div class="section-wrap content-section"><div class="section-heading"><div><p class="section-kicker">Family knowledge test</p><h2>How well do you know Muna?</h2></div><p class="section-aside">No prizes. Bragging rights only.</p></div><div class="quiz-card" id="quiz-card"><div class="quiz-topline"><span id="quiz-progress">Question 1</span><span class="quiz-progress-track"><span id="quiz-progress-fill"></span></span></div><div id="quiz-content"></div><div id="quiz-feedback" class="quiz-feedback" aria-live="polite"></div><button class="button button-primary" id="quiz-next" type="button" disabled>Next question</button></div></div></section>
 <section class="content-section section-wrap wishes-section" id="wishes"><div class="section-heading"><div><p class="section-kicker">A little love from all of us</p><h2>Wishes from the family</h2></div><p class="section-aside">Words worth keeping.</p></div><div class="wishes-grid" id="wishes-grid"></div><a class="button button-quiet" id="wish-form-button" href="#" target="_blank" rel="noopener" hidden>Add your wish ↗</a><p class="wishes-note">The best wishes are the ones that come straight from the heart.</p></section>
 </main>
+
+<section class="content-section section-wrap shared-wall-section" id="shared-wall">
+  <div class="section-heading"><div><p class="section-kicker">A growing family album</p><h2>Share a favourite photo</h2></div><p class="section-aside">Photos are checked before they appear in the shared album.</p></div>
+  <form class="photo-submit-form" id="shared-photo-form">
+    <label>Your name<input id="photo-uploader-name" name="name" maxlength="60" required placeholder="Who is sharing this?"></label>
+    <label>A short caption<input id="photo-caption" name="caption" maxlength="140" placeholder="A little memory (optional)"></label>
+    <label class="file-picker-label">Choose a photo<input id="photo-file" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+    <p class="upload-note">JPG, PNG or WebP · up to 5 MB. Please only share photos you have permission to post.</p>
+    <button class="button button-primary" id="photo-submit-button" type="submit">Send photo for approval</button>
+    <p class="upload-status" id="photo-upload-status" role="status" aria-live="polite">Your photo will appear here for everyone after it has been approved.</p>
+  </form>
+  <div class="shared-photo-grid" id="shared-photo-grid" aria-live="polite"><p class="shared-wall-empty">Loading approved family photos…</p></div>
+</section>
+
 <footer class="footer"><p id="footer-credit"></p><a href="#top">Back to the top ↑</a></footer>
 <button class="music-toggle" id="music-toggle" type="button" hidden>♪ Music: off</button><audio id="background-music" src="audio/song.mp3" loop preload="none"></audio>
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden><button class="lightbox-close" id="lightbox-close" type="button" aria-label="Close photo">×</button><figure><img id="lightbox-image" alt=""><figcaption id="lightbox-caption"></figcaption></figure></div>
-<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script><script src="data.js"></script><script src="script.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>window.BIRTHDAY_SUPABASE_CONFIG = {"url":"https://xitnqdipmfjwgyuboxpm.supabase.co","key":"sb_publishable_4WqxoZxG06Brw6Nz13BHCQ_gzIdUbQQ"};</script><script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script><script src="data.js"></script><script src="script.js" defer></script>
 </body></html>
