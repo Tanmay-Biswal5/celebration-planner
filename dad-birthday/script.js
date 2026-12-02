@@ -236,7 +236,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const editResetBtn = $("edit-reset-button");
   const editBanner = $("edit-banner");
   const editSaveStatus = $("edit-save-status");
-  let isEditing = false;
+  let isEditing = !new URLSearchParams(window.location.search).has("preview");
 
   const setSaveStatus = (msg, isError = false) => {
     if (!editSaveStatus) return;
@@ -301,6 +301,13 @@ document.addEventListener("DOMContentLoaded", () => {
   registerEditable($("surprise-message"), "surprise-message");
   registerEditable($("footer-credit"), "footer-credit");
 
+  document.querySelectorAll(".section-heading .section-kicker").forEach((el, i) => registerEditable(el, "sec-kicker-" + i));
+  document.querySelectorAll(".section-heading h2").forEach((el, i) => registerEditable(el, "sec-h2-" + i));
+  document.querySelectorAll(".section-aside").forEach((el, i) => registerEditable(el, "sec-aside-" + i));
+  registerEditable(document.querySelector(".surprise-paper .section-kicker"), "surprise-kicker");
+  registerEditable(document.querySelector(".surprise-paper h2"), "surprise-h2");
+  registerEditable(document.querySelector(".wishes-note"), "wishes-note");
+
   document.querySelectorAll("#photo-grid .memory-card figcaption").forEach((el, i) => registerEditable(el, "memory-caption-" + i));
   document.querySelectorAll("#reasons-grid .reason-card p").forEach((el, i) => registerEditable(el, "reason-text-" + i));
   document.querySelectorAll("#timeline-list .timeline-item").forEach((item, i) => {
@@ -353,6 +360,9 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
   if (heroFrame) {
+    heroFrame.addEventListener("click", () => {
+      if (isEditing && heroInput && !edits.heroPhoto) heroInput.click();
+    });
     ["dragenter", "dragover"].forEach((evt) => heroFrame.addEventListener(evt, (e) => { e.preventDefault(); if (isEditing) heroFrame.classList.add("drag-over"); }));
     ["dragleave", "drop"].forEach((evt) => heroFrame.addEventListener(evt, (e) => { e.preventDefault(); heroFrame.classList.remove("drag-over"); }));
     heroFrame.addEventListener("drop", (e) => {
@@ -391,6 +401,11 @@ document.addEventListener("DOMContentLoaded", () => {
       if (file) handleMemoryUpload(file);
       fileInput.value = "";
     });
+    frame.addEventListener("click", () => {
+      if (isEditing && !edits.memoryPhotos[index] && frame.classList.contains("image-missing")) {
+        fileInput.click();
+      }
+    });
     removeBtn.addEventListener("click", () => {
       delete edits.memoryPhotos[index];
       applyMemoryPhoto();
@@ -410,7 +425,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (editBanner) editBanner.hidden = !isEditing;
     if (editResetBtn) editResetBtn.hidden = !isEditing;
     if (editToggleBtn) {
-      editToggleBtn.textContent = isEditing ? "Done editing" : "Edit text & photos";
+      editToggleBtn.textContent = isEditing ? "Preview mode" : "Edit text & photos";
       editToggleBtn.setAttribute("aria-pressed", String(isEditing));
     }
     editableItems.forEach((el) => el.setAttribute("contenteditable", isEditing ? "true" : "false"));

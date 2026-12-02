@@ -53,4 +53,5 @@ body.is-editing [data-editable]{outline:1px dashed rgba(158,81,57,.45);outline-o
 body.is-editing [data-editable]:hover{outline-color:var(--rust);background:rgba(158,81,57,.05)}
 body.is-editing [data-editable]:focus{outline:2px solid var(--rust);background:var(--paper-light)}
 body.is-editing .photo-frame.drag-over,body.is-editing .memory-frame.drag-over{outline:2px dashed var(--rust);outline-offset:3px}
+body.is-editing .photo-frame.image-missing,body.is-editing .memory-frame.image-missing{cursor:pointer}
 @media(max-width:640px){.topbar{height:auto;min-height:56px;padding-top:8px;padding-bottom:8px;gap:8px}.topbar-actions{gap:8px}}
