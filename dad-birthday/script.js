@@ -163,15 +163,17 @@ document.addEventListener("DOMContentLoaded", () => {
       if (error) { wall.innerHTML = '<p class="shared-wall-empty">The shared album is temporarily unavailable. Please try again later.</p>'; return; }
       wall.replaceChildren();
       if (!data?.length) { const empty = document.createElement("p"); empty.className = "shared-wall-empty"; empty.textContent = "No approved photos yet. Be the first to share a family memory."; wall.append(empty); return; }
-      data.forEach((item) => {
-        const { data: publicData } = db.storage.from("birthday-photos").getPublicUrl(item.object_path);
+      for (const item of data) {
+        const { data: signedData, error: signedError } = await db.storage.from("birthday-photos").createSignedUrl(item.object_path, 3600);
+        if (signedError || !signedData?.signedUrl) continue;
         const figure = document.createElement("figure"); figure.className = "shared-photo-card";
-        const img = document.createElement("img"); img.src = publicData.publicUrl; img.alt = item.caption || "Shared family memory"; img.loading = "lazy";
+        const img = document.createElement("img"); img.src = signedData.signedUrl; img.alt = item.caption || "Shared family memory"; img.loading = "lazy";
         const caption = document.createElement("figcaption");
         const name = document.createElement("strong"); name.textContent = item.uploader_name;
         caption.append(name, document.createTextNode(item.caption || "A family memory"));
         figure.append(img, caption); wall.append(figure);
-      });
+      }
+      if (!wall.children.length) { const empty = document.createElement("p"); empty.className = "shared-wall-empty"; empty.textContent = "No approved photos yet. Be the first to share a family memory."; wall.append(empty); }
     };
     sharedPhotoForm.addEventListener("submit", async (event) => {
       event.preventDefault();
