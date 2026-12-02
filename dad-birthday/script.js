@@ -12,30 +12,38 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Use friendly placeholders whenever a personal photo has not been added yet.
   const heroImage = $("hero-photo");
-  heroImage.addEventListener("error", () => { heroImage.hidden = true; heroImage.closest(".photo-frame").classList.add("image-missing"); }, { once: true });
-  heroImage.addEventListener("load", () => heroImage.closest(".photo-frame").classList.add("image-loaded"), { once: true });
+  const heroFrame = heroImage.closest(".photo-frame");
+  heroImage.addEventListener("error", () => { heroImage.hidden = true; heroFrame.classList.add("image-missing"); heroFrame.classList.remove("image-loaded"); });
+  heroImage.addEventListener("load", () => { heroImage.hidden = false; heroFrame.classList.remove("image-missing"); heroFrame.classList.add("image-loaded"); });
 
   // Photo gallery and keyboard-accessible lightbox.
   const lightbox = $("lightbox");
   const closeLightbox = () => { lightbox.hidden = true; document.body.classList.remove("no-scroll"); };
+  const memoryCards = [];
   PHOTOS.forEach((photo, index) => {
     const card = document.createElement("figure"); card.className = "memory-card reveal";
     const frame = document.createElement("div"); frame.className = "memory-frame";
     const img = document.createElement("img"); img.src = photo.src; img.alt = photo.alt || photo.caption || ("Family memory " + (index + 1)); img.loading = "lazy"; img.decoding = "async";
-    img.addEventListener("error", () => { img.hidden = true; frame.classList.add("image-missing"); }, { once: true });
-    img.addEventListener("load", () => frame.classList.add("image-loaded"), { once: true });
+    img.addEventListener("error", () => { img.hidden = true; frame.classList.add("image-missing"); frame.classList.remove("image-loaded"); });
+    img.addEventListener("load", () => { img.hidden = false; frame.classList.remove("image-missing"); frame.classList.add("image-loaded"); });
     const fallback = document.createElement("div"); fallback.className = "memory-fallback";
     const number = document.createElement("span"); number.textContent = String(index + 1).padStart(2, "0");
     const hint = document.createElement("p"); hint.textContent = "A photo from the family album goes here.";
     fallback.append(number, hint); frame.append(img, fallback);
     const button = document.createElement("button"); button.type = "button"; button.className = "memory-open"; button.setAttribute("aria-label", "Open photo: " + photo.caption); button.append(frame);
+    const caption = document.createElement("figcaption"); caption.textContent = photo.caption;
     button.addEventListener("click", () => {
-      if (!img.complete || !img.naturalWidth) return;
-      $("lightbox-image").src = photo.src; $("lightbox-image").alt = img.alt; $("lightbox-caption").textContent = photo.caption;
+      if (!img.complete || !img.naturalWidth || img.hidden) return;
+      $("lightbox-image").src = img.src; $("lightbox-image").alt = img.alt; $("lightbox-caption").textContent = caption.textContent;
       lightbox.hidden = false; document.body.classList.add("no-scroll"); $("lightbox-close").focus();
     });
-    const caption = document.createElement("figcaption"); caption.textContent = photo.caption;
-    card.append(button, caption); $("photo-grid").append(card);
+    const controls = document.createElement("div"); controls.className = "inline-photo-controls";
+    const fileInput = document.createElement("input"); fileInput.type = "file"; fileInput.accept = "image/jpeg,image/png,image/webp"; fileInput.hidden = true; fileInput.id = "memory-photo-input-" + index;
+    const uploadLabel = document.createElement("label"); uploadLabel.className = "button button-quiet inline-upload-btn"; uploadLabel.htmlFor = fileInput.id; uploadLabel.textContent = "Upload photo";
+    const removeBtn = document.createElement("button"); removeBtn.type = "button"; removeBtn.className = "button button-quiet inline-remove-btn"; removeBtn.textContent = "Remove"; removeBtn.hidden = true;
+    controls.append(uploadLabel, fileInput, removeBtn);
+    card.append(button, controls, caption); $("photo-grid").append(card);
+    memoryCards.push({ index, defaultSrc: photo.src, frame, img, fileInput, removeBtn, caption });
   });
   $("lightbox-close").addEventListener("click", closeLightbox);
   lightbox.addEventListener("click", (event) => { if (event.target === lightbox) closeLightbox(); });
@@ -212,5 +220,215 @@ document.addEventListener("DOMContentLoaded", () => {
   } else if (sharedPhotoForm) {
     $("photo-upload-status").textContent = "The shared photo wall is not configured yet. Please try again later.";
   }
+
+  // Inline text editing and direct image upload (persisted in localStorage).
+  const EDIT_STORAGE_KEY = "dad_birthday_edits_v1";
+  const loadEdits = () => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(EDIT_STORAGE_KEY) || "{}");
+      return { texts: parsed.texts || {}, heroPhoto: parsed.heroPhoto || null, memoryPhotos: parsed.memoryPhotos || {} };
+    } catch {
+      return { texts: {}, heroPhoto: null, memoryPhotos: {} };
+    }
+  };
+  let edits = loadEdits();
+  const editToggleBtn = $("edit-toggle-button");
+  const editResetBtn = $("edit-reset-button");
+  const editBanner = $("edit-banner");
+  const editSaveStatus = $("edit-save-status");
+  let isEditing = false;
+
+  const setSaveStatus = (msg, isError = false) => {
+    if (!editSaveStatus) return;
+    editSaveStatus.textContent = msg;
+    editSaveStatus.classList.toggle("is-error", isError);
+  };
+
+  const saveEdits = () => {
+    try {
+      localStorage.setItem(EDIT_STORAGE_KEY, JSON.stringify(edits));
+      setSaveStatus("Saved");
+    } catch {
+      setSaveStatus("Storage full — try a smaller image", true);
+    }
+  };
+
+  const compressImage = (file, maxDim = 1200, quality = 0.85) => new Promise((resolve, reject) => {
+    if (!file || !file.type.startsWith("image/")) { reject(new Error("Please choose a valid image file.")); return; }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read image."));
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Invalid image format."));
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width >= height) { height = Math.round((height * maxDim) / width); width = maxDim; }
+          else { width = Math.round((width * maxDim) / height); height = maxDim; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width; canvas.height = height;
+        canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+        const outType = file.type === "image/png" ? "image/png" : "image/jpeg";
+        resolve(canvas.toDataURL(outType, quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  const editableItems = [];
+  const registerEditable = (el, key) => {
+    if (!el) return;
+    el.dataset.editable = key;
+    if (edits.texts[key] !== undefined) el.textContent = edits.texts[key];
+    el.addEventListener("input", () => {
+      edits.texts[key] = el.textContent;
+      saveEdits();
+    });
+    editableItems.push(el);
+  };
+
+  registerEditable($("intro-line"), "intro-line");
+  registerEditable($("dad-name"), "dad-name");
+  registerEditable($("birthday-message"), "birthday-message");
+  registerEditable(document.querySelector(".photo-card figcaption"), "hero-caption");
+  registerEditable(document.querySelector(".margin-note"), "margin-note");
+  registerEditable(document.querySelector("#note .section-kicker"), "note-kicker");
+  registerEditable(document.querySelector("#note h2"), "note-heading");
+  registerEditable($("note-message"), "note-message");
+  registerEditable($("signature"), "signature");
+  registerEditable($("surprise-message"), "surprise-message");
+  registerEditable($("footer-credit"), "footer-credit");
+
+  document.querySelectorAll("#photo-grid .memory-card figcaption").forEach((el, i) => registerEditable(el, "memory-caption-" + i));
+  document.querySelectorAll("#reasons-grid .reason-card p").forEach((el, i) => registerEditable(el, "reason-text-" + i));
+  document.querySelectorAll("#timeline-list .timeline-item").forEach((item, i) => {
+    registerEditable(item.querySelector(".timeline-year"), "timeline-year-" + i);
+    registerEditable(item.querySelector("h3"), "timeline-title-" + i);
+    registerEditable(item.querySelector("p:last-child"), "timeline-text-" + i);
+  });
+  document.querySelectorAll("#wishes-grid .wish-card").forEach((card, i) => {
+    registerEditable(card.querySelector("p:first-child"), "wish-msg-" + i);
+    registerEditable(card.querySelector(".wish-name"), "wish-name-" + i);
+  });
+
+  // Hero photo upload + drag-and-drop
+  const heroInput = $("hero-photo-input");
+  const heroRemove = $("hero-photo-remove");
+  const defaultHeroSrc = heroImage.getAttribute("src");
+  const applyHeroPhoto = () => {
+    if (edits.heroPhoto) {
+      heroImage.hidden = false;
+      heroImage.src = edits.heroPhoto;
+      if (heroRemove) heroRemove.hidden = false;
+    } else {
+      heroImage.src = defaultHeroSrc;
+      if (heroRemove) heroRemove.hidden = true;
+    }
+  };
+  applyHeroPhoto();
+
+  const handleHeroUpload = async (file) => {
+    try {
+      edits.heroPhoto = await compressImage(file, 1200, 0.85);
+      applyHeroPhoto();
+      saveEdits();
+    } catch (err) {
+      alert(err.message || "Could not upload image.");
+    }
+  };
+  if (heroInput) {
+    heroInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (file) handleHeroUpload(file);
+      heroInput.value = "";
+    });
+  }
+  if (heroRemove) {
+    heroRemove.addEventListener("click", () => {
+      edits.heroPhoto = null;
+      applyHeroPhoto();
+      saveEdits();
+    });
+  }
+  if (heroFrame) {
+    ["dragenter", "dragover"].forEach((evt) => heroFrame.addEventListener(evt, (e) => { e.preventDefault(); if (isEditing) heroFrame.classList.add("drag-over"); }));
+    ["dragleave", "drop"].forEach((evt) => heroFrame.addEventListener(evt, (e) => { e.preventDefault(); heroFrame.classList.remove("drag-over"); }));
+    heroFrame.addEventListener("drop", (e) => {
+      if (!isEditing) return;
+      const file = e.dataTransfer?.files?.[0];
+      if (file) handleHeroUpload(file);
+    });
+  }
+
+  // Memory photos upload + drag-and-drop
+  memoryCards.forEach(({ index, defaultSrc, frame, img, fileInput, removeBtn }) => {
+    const applyMemoryPhoto = () => {
+      const saved = edits.memoryPhotos[index];
+      if (saved) {
+        img.hidden = false;
+        img.src = saved;
+        removeBtn.hidden = false;
+      } else {
+        img.src = defaultSrc;
+        removeBtn.hidden = true;
+      }
+    };
+    applyMemoryPhoto();
+
+    const handleMemoryUpload = async (file) => {
+      try {
+        edits.memoryPhotos[index] = await compressImage(file, 900, 0.82);
+        applyMemoryPhoto();
+        saveEdits();
+      } catch (err) {
+        alert(err.message || "Could not upload image.");
+      }
+    };
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (file) handleMemoryUpload(file);
+      fileInput.value = "";
+    });
+    removeBtn.addEventListener("click", () => {
+      delete edits.memoryPhotos[index];
+      applyMemoryPhoto();
+      saveEdits();
+    });
+    ["dragenter", "dragover"].forEach((evt) => frame.addEventListener(evt, (e) => { e.preventDefault(); if (isEditing) frame.classList.add("drag-over"); }));
+    ["dragleave", "drop"].forEach((evt) => frame.addEventListener(evt, (e) => { e.preventDefault(); frame.classList.remove("drag-over"); }));
+    frame.addEventListener("drop", (e) => {
+      if (!isEditing) return;
+      const file = e.dataTransfer?.files?.[0];
+      if (file) handleMemoryUpload(file);
+    });
+  });
+
+  const applyEditMode = () => {
+    document.body.classList.toggle("is-editing", isEditing);
+    if (editBanner) editBanner.hidden = !isEditing;
+    if (editResetBtn) editResetBtn.hidden = !isEditing;
+    if (editToggleBtn) {
+      editToggleBtn.textContent = isEditing ? "Done editing" : "Edit text & photos";
+      editToggleBtn.setAttribute("aria-pressed", String(isEditing));
+    }
+    editableItems.forEach((el) => el.setAttribute("contenteditable", isEditing ? "true" : "false"));
+  };
+
+  if (editToggleBtn) {
+    editToggleBtn.addEventListener("click", () => {
+      isEditing = !isEditing;
+      applyEditMode();
+    });
+  }
+  if (editResetBtn) {
+    editResetBtn.addEventListener("click", () => {
+      if (!confirm("Reset all edited text and uploaded photos back to defaults?")) return;
+      localStorage.removeItem(EDIT_STORAGE_KEY);
+      window.location.reload();
+    });
+  }
+  applyEditMode();
 
 });

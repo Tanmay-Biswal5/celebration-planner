@@ -20,11 +20,12 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="topbar"><a class="wordmark" href="#top">a little something <span>♥</span></a><a class="topbar-link" href="#memories">The memories ↓</a></header>
+<header class="topbar"><a class="wordmark" href="#top">a little something <span>♥</span></a><div class="topbar-actions"><button class="button button-quiet topbar-edit-btn" id="edit-toggle-button" type="button" aria-pressed="false">Edit text &amp; photos</button><button class="button button-quiet topbar-reset-btn" id="edit-reset-button" type="button" hidden>Reset edits</button><a class="topbar-link" href="#memories">The memories ↓</a></div></header>
+<div class="edit-banner" id="edit-banner" hidden><p><strong>Edit mode:</strong> Click any text to edit it, or use <em>Upload photo</em> on any frame. Changes save in this browser. <span class="edit-save-status" id="edit-save-status">Saved</span></p></div>
 <main id="top">
 <section class="hero section-wrap">
 <div class="hero-copy"><p class="eyebrow" id="intro-line"></p><h1>Happy birthday,<br><span id="dad-name"></span></h1><p class="hero-message" id="birthday-message"></p><div class="hero-actions"><a class="text-link" href="#memories">Take a look around ↓</a><button class="button button-quiet" id="share-button" type="button">Share with family ↗</button></div></div>
-<figure class="photo-card"><div class="photo-frame" data-photo-frame><img id="hero-photo" src="images/cover-photo.jpg" alt="A favourite photograph of Dad"><div class="photo-fallback"><span>✳</span><p>A favourite photo of you<br>goes here.</p></div></div><figcaption>A favourite moment, kept close.</figcaption></figure>
+<figure class="photo-card"><div class="photo-frame" data-photo-frame><img id="hero-photo" src="images/cover-photo.jpg" alt="A favourite photograph of Dad"><div class="photo-fallback"><span>✳</span><p>A favourite photo of you<br>goes here.</p></div></div><div class="inline-photo-controls"><label class="button button-quiet inline-upload-btn" for="hero-photo-input">Upload photo</label><input id="hero-photo-input" type="file" accept="image/jpeg,image/png,image/webp" hidden><button class="button button-quiet inline-remove-btn" id="hero-photo-remove" type="button" hidden>Remove</button></div><figcaption>A favourite moment, kept close.</figcaption></figure>
 <span class="margin-note">for all the little things<br>and the big ones, too</span>
 </section>
 <section class="intro-note section-wrap" id="note"><p class="section-kicker">A note for you</p><div class="intro-note-grid"><h2>Today is yours.<br>And so is this little page.</h2><div><p id="note-message"></p><p class="signature" id="signature"></p></div></div></section>

@@ -37,3 +37,20 @@
 .shared-photo-card figcaption strong{display:block;color:var(--rust);font-size:.7rem;margin-bottom:3px}
 .shared-wall-empty{grid-column:1/-1;color:var(--muted);font-size:.82rem}
 @media(max-width:640px){.photo-submit-form{grid-template-columns:1fr;padding:18px}.photo-submit-form .file-picker-label{grid-column:auto}.photo-submit-form .upload-note,.photo-submit-form .upload-status{grid-column:auto}.shared-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+
+/* Inline edit mode & direct photo upload */
+.topbar-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.topbar-edit-btn,.topbar-reset-btn{min-height:34px;padding:6px 12px;font-size:.76rem}
+body.is-editing .topbar-edit-btn{background:var(--rust);border-color:var(--rust);color:#fffdf8}
+.edit-banner{background:#f1e6d8;border-bottom:1px solid var(--line);padding:9px clamp(20px,5vw,76px);font-size:.78rem;color:var(--ink);text-align:center}
+.edit-banner p{margin:0}
+.edit-save-status{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#e5efe6;color:#35593b;font-size:.7rem;font-weight:600}
+.edit-save-status.is-error{background:#f7e2de;color:#8e3425}
+.inline-photo-controls{display:none;align-items:center;justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+body.is-editing .inline-photo-controls{display:flex}
+.inline-upload-btn,.inline-remove-btn{min-height:32px;padding:6px 11px;font-size:.74rem}
+body.is-editing [data-editable]{outline:1px dashed rgba(158,81,57,.45);outline-offset:3px;border-radius:2px;cursor:text;transition:outline-color .15s,background .15s}
+body.is-editing [data-editable]:hover{outline-color:var(--rust);background:rgba(158,81,57,.05)}
+body.is-editing [data-editable]:focus{outline:2px solid var(--rust);background:var(--paper-light)}
+body.is-editing .photo-frame.drag-over,body.is-editing .memory-frame.drag-over{outline:2px dashed var(--rust);outline-offset:3px}
+@media(max-width:640px){.topbar{height:auto;min-height:56px;padding-top:8px;padding-bottom:8px;gap:8px}.topbar-actions{gap:8px}}
