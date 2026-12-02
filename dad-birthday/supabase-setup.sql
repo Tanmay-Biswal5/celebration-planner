@@ -23,6 +23,7 @@ create table if not exists public.birthday_photos (
 );
 
 alter table public.birthday_photos enable row level security;
+grant select, insert on public.birthday_photos to anon, authenticated;
 
 do $$
 begin
